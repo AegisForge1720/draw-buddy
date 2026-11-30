@@ -41,7 +41,7 @@
         html:not(.flag-partnerLinks) [data-flag~="partnerLinks"], html:not(.flag-shareQr) [data-flag~="shareQr"],
         html:not(.flag-tierSwitcher) [data-flag~="tierSwitcher"], html:not(.flag-pricing) [data-flag~="pricing"],
         html:not(.flag-venueChat) [data-flag~="venueChat"], html:not(.flag-autoPicks) [data-flag~="autoPicks"],
-        html:not(.flag-extraWheel) [data-flag~="extraWheel"] { display: none !important; }
+        html:not(.flag-extraWheel) [data-flag~="extraWheel"], html:not(.flag-venueHub) [data-flag~="venueHub"] { display: none !important; }
         .vc-msg + .vc-msg { border-top: 1px solid #1e293b; }
         /* 18+ age gate */
         #age-gate { position: fixed; inset: 0; z-index: 200; background: #050814; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -159,7 +159,7 @@
             <div class="max-w-md mx-auto space-y-1">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-[10px] uppercase tracking-wider text-yellow-400 font-black whitespace-nowrap">🎮 Choose Your Game</h2>
-                    <div id="venue-search-box" class="min-w-0">
+                    <div id="venue-search-box" data-flag="venueHub" class="min-w-0">
                         <button type="button" id="venue-toggle" onclick="previewVenueDrawer()" aria-expanded="false" class="text-[10px] text-cyan-300 font-bold bg-[#0b132b] border border-cyan-800 rounded px-1.5 py-0.5 max-w-[190px] truncate">📍 Find venue ▾</button>
                     </div>
                 </div>
@@ -176,7 +176,7 @@
                     <button type="button" onclick="dgSelectGame('win4')" id="game-btn-win4" class="bg-[#111c38] text-slate-300 hover:text-white border border-slate-800 font-bold py-1.5 px-2.5 rounded-lg text-xs transition text-center whitespace-nowrap shrink-0">Win 4</button>
                 </div>
                 <!-- Venue search (Quick Draw). Real data: NY State "NYS Lottery Retailers" (data.ny.gov 2vvn-pdyi), Quick Draw retailers only. -->
-                <div id="venue-drawer" class="space-y-1.5 border-t border-slate-800 pt-1.5" hidden>
+                <div id="venue-drawer" data-flag="venueHub" class="space-y-1.5 border-t border-slate-800 pt-1.5" hidden>
                 <div class="flex items-center justify-between gap-2">
                     <label for="venue-search-input" id="venue-search-label" class="block text-[10px] uppercase tracking-wider text-cyan-400 font-bold">📍 Bars &amp; restaurants with Quick Draw</label>
                     <label class="flex items-center gap-1 text-[9px] text-slate-400 shrink-0"><input type="checkbox" id="venue-show-all" onchange="previewVenueScopeChange()" class="accent-cyan-500"> Show all Quick Draw retailers</label>
@@ -747,7 +747,7 @@
 
         <!-- 🍻 Consolidated Single Venue Hub (moves to the top of the page only while checked in at a venue) -->
         <div id="venue-home-anchor" hidden></div>
-        <div id="quickdraw-venue-section" class="bg-[#0b132b] p-4 rounded-xl border border-yellow-500/60 shadow-xl space-y-3.5">
+        <div id="quickdraw-venue-section" data-flag="venueHub" class="bg-[#0b132b] p-4 rounded-xl border border-yellow-500/60 shadow-xl space-y-3.5">
             <div id="venue-here-bar" class="flex items-center justify-between gap-2 bg-emerald-950/70 border border-emerald-500/70 rounded-lg px-2.5 py-1.5" hidden>
                 <div class="min-w-0">
                     <div id="venue-here-name" class="text-xs font-black text-emerald-200 truncate">📍 You're at —</div>
@@ -2351,42 +2351,43 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         // No location prompt on load; "Near me" asks only when tapped.
         const PREVIEW_RETAILERS = 'https://data.ny.gov/resource/2vvn-pdyi.json';
         let previewVenue = null, previewVenueRecent = [];
-        try { previewVenue = JSON.parse(localStorage.getItem('draw_buddy_venue') || 'null'); previewVenueRecent = JSON.parse(localStorage.getItem('draw_buddy_venue_recent') || '[]'); } catch (e) {}
+        // Ralph 2026-11-30 1:50 PM: the Venue Hub (venue search, near me, check-in by location, leaderboard, quick launch) is private-preview only (venueHub).
+        if (dbFlagOn('venueHub')) try { previewVenue = JSON.parse(localStorage.getItem('draw_buddy_venue') || 'null'); previewVenueRecent = JSON.parse(localStorage.getItem('draw_buddy_venue_recent') || '[]'); } catch (e) {}
         function previewTitle(str) { return String(str || '').toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/'S\b/g, "'s"); }
         function previewEsc(str) { return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
         // Bars & restaurants list: NY Lottery Quick Draw retailers matched to an active NY SLA on-premises licence (built on the box, served behind the preview login).
         let previewBars = null;
         function previewShowAll() { const c = document.getElementById('venue-show-all'); return !!(c && c.checked); }
-        async function previewBarsLoad() {
+        async function previewBarsLoad() { if (!dbFlagOn('venueHub')) return;
             if (previewBars) return previewBars;
             const r = await fetch('data/qd-bars.json', { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status);
             const j = await r.json(), c = j.cols;
             j.list = j.rows.map(a => { const o = {}; c.forEach((k, i) => o[k] = a[i]); o.latitude = o.lat; o.longitude = o.lon; o.matchText = j.match[o.match]; return o; });
             previewBars = j; previewVenueSourceNote(); return j;
         }
-        function previewVenueSourceNote() {
+        function previewVenueSourceNote() { if (!dbFlagOn('venueHub')) return;
             const n = document.getElementById('venue-source-note'), l = document.getElementById('venue-search-label'); if (!n) return;
             if (l) l.innerText = previewShowAll() ? '📍 All Quick Draw retailers' : '📍 Bars & restaurants with Quick Draw';
             if (previewShowAll()) { n.innerText = 'Source: Quick Draw retailers (data.ny.gov). Includes stores and gas stations.'; return; }
             const b = previewBars;
             n.innerText = b ? `Source: Quick Draw retailers (data.ny.gov) matched to an active NY Liquor Authority on-premises licence (restaurant, tavern, hotel, club; these require food). ${b.counts.kept.toLocaleString()} of ${b.counts.quickDrawRetailers.toLocaleString()} Quick Draw retailers · data of ${b.sources.sla.updated}.` : 'Source: Quick Draw retailers (data.ny.gov) + NY Liquor Authority on-premises licences.';
         }
-        function previewVenueScopeChange() { document.getElementById('venue-search-results').innerHTML = ''; document.getElementById('venue-search-status').innerText = ''; previewVenueSourceNote(); if (!previewShowAll()) previewBarsLoad().catch(() => {}); }
+        function previewVenueScopeChange() { if (!dbFlagOn('venueHub')) return; document.getElementById('venue-search-results').innerHTML = ''; document.getElementById('venue-search-status').innerText = ''; previewVenueSourceNote(); if (!previewShowAll()) previewBarsLoad().catch(() => {}); }
         function previewBarsSearch(q) {
             const L = previewBars.list, zip = /^\d{5}$/.test(q);
             return L.filter(r => zip ? r.zip === q : (r.name.includes(q) || r.city.startsWith(q) || (r.licenceName || '').toUpperCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8);
         }
-        async function previewRetailerQuery(where, extra) {
+        async function previewRetailerQuery(where, extra) { if (!dbFlagOn('venueHub')) return;
             const url = `${PREVIEW_RETAILERS}?$select=retailer,name,street,city,zip,latitude,longitude${extra && extra.select ? ',' + extra.select : ''}&$where=${encodeURIComponent("quick_draw='Y' AND " + where)}&$order=${encodeURIComponent((extra && extra.order) || 'name')}&$limit=8`;
             const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
         }
-        function previewRenderVenueResults(rows, note) {
+        function previewRenderVenueResults(rows, note) { if (!dbFlagOn('venueHub')) return;
             const box = document.getElementById('venue-search-results'), st = document.getElementById('venue-search-status');
             window.previewVenueRows = rows;
             st.innerText = note;
             box.innerHTML = rows.map((r, i) => `<div class="flex gap-1.5"><button type="button" onclick="previewPickVenue(${i})" class="flex-1 min-w-0 text-left bg-[#050814] hover:bg-[#111c38] border border-[#1d4ed8] rounded-lg px-2.5 py-1.5"><div class="text-xs font-bold text-white truncate">${previewEsc(previewTitle(r.name))}</div><div class="text-[9px] text-blue-300 truncate">${previewEsc(previewTitle(r.street))}, ${previewEsc(previewTitle(r.city))} NY ${previewEsc(r.zip)}${r.d ? ` · ${(Number(r.d) / 1609.34).toFixed(1)} mi` : ''}</div>${r.licenceType ? `<div class="text-[8px] text-emerald-300/80 truncate">🍽️🍺 NY SLA ${previewEsc(r.licenceType)} licence${r.licenceName && r.licenceName.toUpperCase() !== r.name ? ' · ' + previewEsc(previewTitle(r.licenceName)) : ''}</div>` : ''}</button><button type="button" onclick="previewPickVenue(${i}); previewVenueCheckIn('tap')" class="shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-[10px] px-2 rounded-lg leading-tight">✅ I'm<br>here</button></div>`).join('');
         }
-        async function previewVenueSearch() {
+        async function previewVenueSearch() { if (!dbFlagOn('venueHub')) return;
             const q = (document.getElementById('venue-search-input').value || '').trim().toUpperCase().replace(/[^A-Z0-9 &'.-]/g, '').slice(0, 40);
             const st = document.getElementById('venue-search-status');
             if (q.length < 2) { st.innerText = 'Type at least 2 letters of a bar name, a city, or a 5-digit ZIP.'; return; }
@@ -2401,7 +2402,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             try { const rows = await previewRetailerQuery(where); previewRenderVenueResults(rows, rows.length ? `${rows.length === 8 ? 'First 8' : rows.length} Quick Draw retailer${rows.length === 1 ? '' : 's'} for “${q}”. Tap one to set your venue.` : `No Quick Draw retailer matches “${q}”.`); }
             catch (e) { st.innerText = 'Retailer data unavailable right now. Try again shortly.'; }
         }
-        function previewVenueNearMe() {
+        function previewVenueNearMe() { if (!dbFlagOn('venueHub')) return;
             const st = document.getElementById('venue-search-status');
             if (!navigator.geolocation) { st.innerText = 'Location is not available on this browser. Search by name, city or ZIP.'; return; }
             st.innerText = 'Asking for your location…';
@@ -2420,13 +2421,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 catch (e) { st.innerText = 'Retailer data unavailable right now. Try again shortly.'; }
             }, () => { st.innerText = 'Location permission was not given. Search by name, city or ZIP.'; }, { timeout: 10000, maximumAge: 60000 });
         }
-        function previewVenueLabel() { const b = document.getElementById('venue-toggle'), d = document.getElementById('venue-drawer'); if (!b) return; b.innerText = `📍 ${previewVenue ? previewVenue.name : 'Find venue'} ${d && !d.hidden ? '▴' : '▾'}`; b.setAttribute('aria-expanded', d && !d.hidden ? 'true' : 'false'); }
-        function previewVenueDrawer(open) {
+        function previewVenueLabel() { if (!dbFlagOn('venueHub')) return; const b = document.getElementById('venue-toggle'), d = document.getElementById('venue-drawer'); if (!b) return; b.innerText = `📍 ${previewVenue ? previewVenue.name : 'Find venue'} ${d && !d.hidden ? '▴' : '▾'}`; b.setAttribute('aria-expanded', d && !d.hidden ? 'true' : 'false'); }
+        function previewVenueDrawer(open) { if (!dbFlagOn('venueHub')) return;
             const d = document.getElementById('venue-drawer'); if (!d) return;
             d.hidden = (open === undefined) ? !d.hidden : !open; previewVenueLabel();
             if (!d.hidden) { previewVenueSourceNote(); if (!previewShowAll()) previewBarsLoad().catch(() => {}); } if (!d.hidden) { const el = document.getElementById('venue-search-input'); if (el) setTimeout(() => { try { el.focus(); } catch (e) {} }, 50); }
         }
-        function previewPickVenue(i) {
+        function previewPickVenue(i) { if (!dbFlagOn('venueHub')) return;
             const r = (window.previewVenueRows || [])[i]; if (!r) return;
             previewVenue = { id: r.retailer, name: previewTitle(r.name), street: previewTitle(r.street), city: previewTitle(r.city), zip: r.zip, lat: Number(r.latitude) || null, lon: Number(r.longitude) || null, licence: r.licence || null, licenceType: r.licenceType || null };
             previewVenueRecent = [previewVenue, ...previewVenueRecent.filter(v => v.id !== previewVenue.id)].slice(0, 5);
@@ -2445,14 +2446,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             if (!(Date.now() - c.at < PREVIEW_CHECKIN_MS)) { try { localStorage.removeItem(PREVIEW_CHECKIN_KEY); } catch (e) {} return null; }
             return c;
         }
-        function previewVenueCheckIn(how, meters) {
+        function previewVenueCheckIn(how, meters) { if (!dbFlagOn('venueHub')) return;
             if (!previewVenue) return;
             try { localStorage.setItem(PREVIEW_CHECKIN_KEY, JSON.stringify({ id: previewVenue.id, at: Date.now(), how, meters: meters == null ? null : Math.round(meters) })); } catch (e) {}
             const m0 = document.getElementById('venue-checkin-msg'); if (m0) m0.innerText = 'Check in while you\'re at this venue. It moves this window to the top for 4 hours or until you tap Leave. Location is checked only when you tap, on this device, and never saved or sent.';
             previewApplyVenuePlacement();
             window.scrollTo(0, 0);
         }
-        function previewVenueLeave() {
+        function previewVenueLeave() { if (!dbFlagOn('venueHub')) return;
             try { localStorage.removeItem(PREVIEW_CHECKIN_KEY); } catch (e) {}
             previewApplyVenuePlacement();
             const m = document.getElementById('venue-checkin-msg'); if (m) m.innerText = 'You left the venue. This window is back in its usual spot.';
@@ -2462,7 +2463,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             const a = Math.sin(dLa / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(dLo / 2) ** 2;
             return 2 * R * Math.asin(Math.sqrt(a));
         }
-        async function previewVenueCoords(v) {
+        async function previewVenueCoords(v) { if (!dbFlagOn('venueHub')) return;
             if (v.lat && v.lon) return v;
             // Older saved venues have no coordinates: read them from the same NY retailer dataset.
             const url = `${PREVIEW_RETAILERS}?$select=latitude,longitude&$where=${encodeURIComponent(`retailer='${String(v.id).replace(/[^0-9A-Za-z]/g, '')}'`)}&$limit=1`;
@@ -2470,7 +2471,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             if (r) { v.lat = Number(r.latitude) || null; v.lon = Number(r.longitude) || null; localStorage.setItem('draw_buddy_venue', JSON.stringify(v)); }
             return v;
         }
-        function previewVenueCheckByLocation() {
+        function previewVenueCheckByLocation() { if (!dbFlagOn('venueHub')) return;
             const msg = document.getElementById('venue-checkin-msg'); if (!previewVenue || !msg) return;
             if (!navigator.geolocation) { msg.innerText = 'Location is not available on this browser. Tap ✅ I\'m here instead.'; return; }
             msg.innerText = 'Asking for your location (checked on this device only)…';
@@ -2484,7 +2485,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 } catch (e) { msg.innerText = 'Could not check the venue position right now. Tap ✅ I\'m here instead.'; }
             }, () => { msg.innerText = 'Location permission was not given. Tap ✅ I\'m here instead.'; }, { timeout: 10000, maximumAge: 0, enableHighAccuracy: true });
         }
-        function previewApplyVenuePlacement() {
+        function previewApplyVenuePlacement() { if (!dbFlagOn('venueHub')) return;
             try { vcRefreshUI(); } catch (e) {}
             const sec = document.getElementById('quickdraw-venue-section'), anchor = document.getElementById('venue-home-anchor'), main = document.querySelector('main');
             if (!sec || !anchor || !main) return;
@@ -2501,14 +2502,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             }
         }
         setInterval(() => { try { previewApplyVenuePlacement(); } catch (e) {} }, 60000);
-        function cycleVenueLocation() {
+        function cycleVenueLocation() { if (!dbFlagOn('venueHub')) return;
             // Switch between venues you picked before (on this device); otherwise jump to search.
             if (previewVenueRecent.length > 1) {
                 const k = previewVenueRecent.findIndex(v => previewVenue && v.id === previewVenue.id);
                 previewVenue = previewVenueRecent[(k + 1) % previewVenueRecent.length]; localStorage.setItem('draw_buddy_venue', JSON.stringify(previewVenue)); updateVenueUI();
             } else { window.scrollTo(0, 0); previewVenueDrawer(true); }
         }
-        function updateVenueUI() {
+        function updateVenueUI() { if (!dbFlagOn('venueHub')) return;
             const v = previewVenue;
             document.getElementById('venue-name-display').innerText = v ? v.name : 'No venue selected';
             document.getElementById('venue-address-display').innerText = v ? `${v.street}, ${v.city}, NY ${v.zip} • Quick Draw retailer #${v.id}${v.licenceType ? ` • NY SLA ${v.licenceType} licence` : ''}` : 'Tap 📍 Find venue in Choose Your Game at the top.';
@@ -2523,7 +2524,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             ami: { name: '📻 AMI Play', ios: 'https://apps.apple.com/us/app/ami-play/id640607231', android: 'https://play.google.com/store/apps/details?id=com.amientertainment.AMISmartBar', web: 'https://amientertainment.com/ami-play-app/', tip: 'In the AMI Play app, tap the venue name at the top and search for this venue.' }
         };
         function previewJukeLoad() { try { return JSON.parse(localStorage.getItem(PREVIEW_JUKE_KEY) || '{}') || {}; } catch (e) { return {}; } }
-        function previewJukeboxSet(kind) {
+        function previewJukeboxSet(kind) { if (!dbFlagOn('venueHub')) return;
             if (!previewVenue) return;
             const all = previewJukeLoad();
             if (kind) all[previewVenue.id] = { kind, at: Date.now() }; else delete all[previewVenue.id];
@@ -2536,7 +2537,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             if (/Android/.test(ua)) return { url: app.android, where: 'Google Play' };
             return { url: app.web, where: 'website' };
         }
-        function previewQuickLaunchRender() {
+        function previewQuickLaunchRender() { if (!dbFlagOn('venueHub')) return;
             const ask = document.getElementById('ql-jukebox-ask'), link = document.getElementById('ql-jukebox-link'), note = document.getElementById('ql-jukebox-note'), tag = document.getElementById('ql-venue-tag');
             if (!ask || !link || !note) return;
             const v = previewVenue, rec = v ? previewJukeLoad()[v.id] : null, here = previewInVenue();
@@ -2556,7 +2557,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 note.innerHTML = `${previewEsc(what)} <span class="text-slate-500">Source: you marked this ${previewEsc(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }).format(new Date(rec.at)))}, on this device.</span> <button type="button" onclick="previewJukeboxSet(null)" class="text-cyan-300 underline font-bold">Change</button>`;
             }
         }
-        function renderVenueLeaderboard() {
+        function renderVenueLeaderboard() { if (!dbFlagOn('venueHub')) return;
             const listEl = document.getElementById('leaderboard-list'), sub = document.getElementById('venue-lb-sub'); if (!listEl) return;
             const v = previewVenue; if (sub) sub.innerText = `Active Venue: ${v ? v.name : 'none selected'}`;
             const rows = v ? (sessionTickets || []).filter(t => t.venueId === v.id) : [];
@@ -2574,7 +2575,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 </div>`; }).join('') + `<div class="text-[9px] text-slate-400 text-right">${rows.length} slip${rows.length === 1 ? '' : 's'} here · spent $${tw.toFixed(2)} · prizes $${tp.toFixed(2)}</div>`;
         }
 
-        function toggleFavoriteVenue() {
+        function toggleFavoriteVenue() { if (!dbFlagOn('venueHub')) return;
             isFavoriteVenue = !isFavoriteVenue;
             localStorage.setItem('draw_buddy_fav_venue', isFavoriteVenue);
             updateFavoriteButtonUI();

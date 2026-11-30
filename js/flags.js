@@ -21,9 +21,10 @@
     pricing: false,        // any price, upgrade or buy button (no prices until the §206 cure)
     venueChat: false,      // Venue chat (user messages, Supabase venue_messages). Private preview only until Ralph clears UGC moderation + terms
     autoPicks: false,      // Quick Draw Auto Picks panel (Hits/Best Spot/1 Spot/Top-Tier/Balanced/Repeat/10 Spot) + Run All Picks. Private preview only until Ralph clears (2026-11-30)
-    extraWheel: false      // Quick Draw Extra Wheel panel (wheel, Extra pick box, wheel direction log). Private preview only until Ralph clears (2026-11-30)
+    extraWheel: false,     // Quick Draw Extra Wheel panel (wheel, Extra pick box, wheel direction log). Private preview only until Ralph clears (2026-11-30)
+    venueHub: false        // Venue Hub + venue search (leaderboard, jukebox quick launch, check-in / location, near me, Uber/Lyft). Private preview only (Ralph 2026-11-30 1:50 PM)
   });
-  const PRIVATE_PREVIEW = Object.freeze(Object.assign({}, PUBLIC_DEFAULTS, { doublePlay: true, resultNotices: true, partnerLinks: true, shareQr: true, tierSwitcher: true, pricing: true, venueChat: true, autoPicks: true, extraWheel: true }));
+  const PRIVATE_PREVIEW = Object.freeze(Object.assign({}, PUBLIC_DEFAULTS, { doublePlay: true, resultNotices: true, partnerLinks: true, shareQr: true, tierSwitcher: true, pricing: true, venueChat: true, autoPicks: true, extraWheel: true, venueHub: true }));
   // House copy (exact wording; Ralph's standing rules).
   const COPY = Object.freeze({
     D1: "Past results don't predict future draws. Every draw is independent.",
