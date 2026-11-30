@@ -8,7 +8,8 @@
  * and pricing stay OFF in every public build (Gate 0 / §206 hold).
  * Andrew 2026-11-16: his private preview shows every feature (partner links, Share/QR, Free/Pro switcher,
  * pricing) so features can be trimmed later; none of it goes public without Ralph's clearance.
- * Andrew 2026-11-16 3:37 PM: venueChat (real venue chat) built for the private preview only. */
+ * Andrew 2026-11-16 3:37 PM: venueChat (real venue chat) built for the private preview only.
+ * Ralph 2026-11-30: autoPicks (Auto Picks + Run All Picks) and extraWheel stay private-preview only until he clears them. */
 (function (root) {
   'use strict';
   const PUBLIC_DEFAULTS = Object.freeze({
@@ -18,9 +19,11 @@
     shareQr: false,        // header Share button and QR sheet
     tierSwitcher: false,   // Free/Pro test switcher
     pricing: false,        // any price, upgrade or buy button (no prices until the §206 cure)
-    venueChat: false       // Venue chat (user messages, Supabase venue_messages). Private preview only until Ralph clears UGC moderation + terms
+    venueChat: false,      // Venue chat (user messages, Supabase venue_messages). Private preview only until Ralph clears UGC moderation + terms
+    autoPicks: false,      // Quick Draw Auto Picks panel (Hits/Best Spot/1 Spot/Top-Tier/Balanced/Repeat/10 Spot) + Run All Picks. Private preview only until Ralph clears (2026-11-30)
+    extraWheel: false      // Quick Draw Extra Wheel panel (wheel, Extra pick box, wheel direction log). Private preview only until Ralph clears (2026-11-30)
   });
-  const PRIVATE_PREVIEW = Object.freeze(Object.assign({}, PUBLIC_DEFAULTS, { doublePlay: true, resultNotices: true, partnerLinks: true, shareQr: true, tierSwitcher: true, pricing: true, venueChat: true }));
+  const PRIVATE_PREVIEW = Object.freeze(Object.assign({}, PUBLIC_DEFAULTS, { doublePlay: true, resultNotices: true, partnerLinks: true, shareQr: true, tierSwitcher: true, pricing: true, venueChat: true, autoPicks: true, extraWheel: true }));
   // House copy (exact wording; Ralph's standing rules).
   const COPY = Object.freeze({
     D1: "Past results don't predict future draws. Every draw is independent.",

@@ -40,7 +40,8 @@
         /* Feature-flagged UI (js/flags.js): hidden unless <html> carries the flag class. Kept in the code, not deleted. */
         html:not(.flag-partnerLinks) [data-flag~="partnerLinks"], html:not(.flag-shareQr) [data-flag~="shareQr"],
         html:not(.flag-tierSwitcher) [data-flag~="tierSwitcher"], html:not(.flag-pricing) [data-flag~="pricing"],
-        html:not(.flag-venueChat) [data-flag~="venueChat"] { display: none !important; }
+        html:not(.flag-venueChat) [data-flag~="venueChat"], html:not(.flag-autoPicks) [data-flag~="autoPicks"],
+        html:not(.flag-extraWheel) [data-flag~="extraWheel"] { display: none !important; }
         .vc-msg + .vc-msg { border-top: 1px solid #1e293b; }
         /* 18+ age gate */
         #age-gate { position: fixed; inset: 0; z-index: 200; background: #050814; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -292,7 +293,7 @@
             </div>
 
             <!-- Auto Picks: one window, every auto button works the same (fills settings + numbers, shows the one Your Ticket panel) -->
-            <div id="four-picks-panel" class="space-y-1.5 border border-cyan-700/50 rounded-xl p-2 bg-[#0b132b]">
+            <div id="four-picks-panel" data-flag="autoPicks" class="space-y-1.5 border border-cyan-700/50 rounded-xl p-2 bg-[#0b132b]">
                 <div class="flex items-center justify-between gap-2">
                     <h3 class="text-[11px] uppercase tracking-wider text-cyan-300 font-black">Auto Picks</h3>
                 </div>
@@ -311,7 +312,7 @@
                 <div id="four-picks-coverage" class="text-[9px] text-slate-500">Loading the last 24 hours of draws…</div>
                 <div id="four-picks-grid" hidden></div>
             </div>
-            <div id="all-picks-panel" class="bg-[#050814] border border-cyan-600/60 rounded-xl p-2.5 space-y-2" hidden>
+            <div id="all-picks-panel" data-flag="autoPicks" class="bg-[#050814] border border-cyan-600/60 rounded-xl p-2.5 space-y-2" hidden>
                 <div class="flex justify-between items-center gap-2">
                     <h3 class="text-[11px] text-cyan-300 font-black uppercase tracking-wider">🔄 All Auto Picks</h3>
                     <button type="button" onclick="document.getElementById('all-picks-panel').hidden=true" class="text-slate-400 text-[10px] border border-slate-700 rounded px-2 py-1">✕ Close</button>
@@ -510,7 +511,7 @@
             </section>
 
             <!-- 🎡 Extra Wheel (moved into the Ticket Generator under My Numbers; collapsible). History and official odds, no forecasting. -->
-            <section id="extra-wheel-panel" aria-labelledby="xw-heading" class="bg-[#050814] p-3 rounded-lg border border-yellow-500/50 space-y-2" hidden>
+            <section id="extra-wheel-panel" data-flag="extraWheel" aria-labelledby="xw-heading" class="bg-[#050814] p-3 rounded-lg border border-yellow-500/50 space-y-2" hidden>
                 <button type="button" id="xw-toggle" onclick="previewSecToggle('xw')" aria-expanded="false" aria-controls="xw-body" class="w-full flex items-center justify-between gap-2 text-left">
                     <h2 id="xw-heading" class="text-[10px] uppercase tracking-wider text-yellow-300 font-semibold min-w-0">🎡 Extra Wheel <span id="xw-sum" class="normal-case font-normal text-slate-400"></span></h2>
                     <span id="xw-chev" class="text-yellow-300 text-xs shrink-0">▸</span>
@@ -960,6 +961,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     </script>
     <script>
         // ===== PRIVATE PREVIEW PATCH (uncommitted). Real data only. =====
+        // Ralph 2026-11-30: Auto Picks / Run All Picks (autoPicks) and the Extra Wheel (extraWheel) are private-preview only (js/flags.js).
+        function dbFlagOn(k) { return !!(window.DB_FLAGS && window.DB_FLAGS[k]); }
         // 1d55cef called these four functions but never defined them, so init() stopped
         // before loading any draws and the page showed random mock numbers.
         let previewRecentRows = [];
@@ -1069,7 +1072,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         // ===== Collapsible Ticket Generator sections (state kept on this device). Default: closed.
         const PREVIEW_SEC = { own: { body: 'own-body', chev: 'own-chev', btn: 'own-toggle' }, xw: { body: 'xw-body', chev: 'xw-chev', btn: 'xw-toggle' }, ledger: { body: 'ledger-wrap', chev: 'ledger-chev', btn: 'ledger-toggle' } };
         function previewSecSet(key, open, save) {
-            const c = PREVIEW_SEC[key]; if (!c) return; const body = document.getElementById(c.body); if (!body) return;
+            const c = PREVIEW_SEC[key]; if (!c) return; if (key === 'xw' && !dbFlagOn('extraWheel')) return; const body = document.getElementById(c.body); if (!body) return;
             body.hidden = !open;
             const ch = document.getElementById(c.chev); if (ch) ch.innerText = open ? '▾' : '▸';
             const bt = document.getElementById(c.btn); if (bt) bt.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1095,6 +1098,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             }
         }
         function previewXwOnOpen() {
+            if (!dbFlagOn('extraWheel')) return;
             // Draw the wheel if it was never drawn while hidden, then spin to the current pick so it visibly animates.
             try { previewDrawWheel(); } catch (e) {}
             if (previewWheelPick) requestAnimationFrame(() => requestAnimationFrame(() => { try { previewSpinTo(previewWheelPick, true, 'R'); } catch (e) {} }));
@@ -1560,7 +1564,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             return { mode, name: PREVIEW_MODE_NAMES[mode], spot, nums, extra, xlabel: previewExtraLabel(extraPred), base, games, delay: dBest, start: plan.number + dBest, slot, openAt, lookback: bt.N, why: why.join('<br>'), kelly: kel };
         }
         async function previewModePick(mode, reason, loaded) {
-            const panel = document.getElementById('four-picks-panel'); if (!panel || activeGameKey !== 'quickdraw') return;
+            const panel = document.getElementById('four-picks-panel'); if (!panel || activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             const status = document.getElementById('four-picks-status');
             const plan = previewNextPurchasable();
             if (!plan) { status.innerText = 'Draw data unavailable, so the next draw is not known.'; return; }
@@ -1578,13 +1582,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             status.innerText = `${reason || 'Picked'} ${pk.name}: ${pk.spot}-spot, start est. draw #${pk.start}, from ${previewDayMeta.have} draws in the last 24 h.`;
         }
         async function previewModeAll(reason) {
+            if (!dbFlagOn('autoPicks')) return;
             await previewLoadDay();
             for (const m of ['hits', 'best', 'one', 'jackpot']) await previewModePick(m, reason || 'Regenerated', true);
         }
         async function previewBuildPicks(reason) {
             // Called on first data and at rollover: refresh the modes already on screen.
             const panel = document.getElementById('four-picks-panel'); if (!panel) return;
-            if (activeGameKey !== 'quickdraw') { panel.hidden = true; return; }
+            if (activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) { panel.hidden = true; return; }
             panel.hidden = false; panel.dataset.ready = '1';
             await previewLoadDay();
             const modes = previewPickModes.slice();
@@ -1622,7 +1627,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         function previewTickPicks(noRoll) {
             if (!previewPicks.length) return;
             const panel = document.getElementById('four-picks-panel');
-            if (!panel || panel.hidden || activeGameKey !== 'quickdraw') return;
+            if (!panel || panel.hidden || activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             const now = Date.now();
             const due = previewPicks.find(pk => pk.slot - PREVIEW_CLOSE_MARGIN_MS <= now);
             if (!noRoll && !previewRolling && due) {
@@ -1704,7 +1709,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         async function previewOnQdData() {
             await previewLoadExtraRows();
             previewRenderExtra();
-            const fp = document.getElementById('four-picks-panel'); if (fp) { fp.hidden = false; fp.dataset.ready = '1'; }
+            const fp = document.getElementById('four-picks-panel'); if (fp && dbFlagOn('autoPicks')) { fp.hidden = false; fp.dataset.ready = '1'; }
             if (!previewDayMeta) previewLoadDay();
         }
         // ===== PREVIEW: Extra pick. Official odds (9 NYCRR 5013.4, PREVIEW_EXTRA): 2X or more = (34+5+5+3+1)/80 = 60%.
@@ -1740,7 +1745,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         function previewExtraLabel(xp) { return xp ? `Extra: ${xp.extraOn ? 'ON' : 'OFF'} · ${previewXLabel(xp.pick)} based on recent draws (last ${xp.N} draws)` : 'Extra: OFF · Extra history unavailable'; }
         function previewRenderExtra() {
             const panel = document.getElementById('extra-wheel-panel'); if (!panel) return;
-            if (activeGameKey !== 'quickdraw') { panel.hidden = true; return; }
+            if (activeGameKey !== 'quickdraw' || !dbFlagOn('extraWheel')) { panel.hidden = true; return; }
             panel.hidden = false; panel.dataset.ready = '1'; previewDrawWheel();
             const all = previewExtraRows.filter(r => Number(r.extra_multiplier) > 0);
             const xp = previewExtraPredict();
@@ -1864,6 +1869,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         function previewDirSave(o) { try { localStorage.setItem(PREVIEW_DIR_KEY, JSON.stringify(o)); } catch (e) {} }
         function previewExtraFor(num) { const r = (previewExtraRows || []).find(x => Number(x.draw_number) === Number(num)); return r && Number(r.extra_multiplier) > 0 ? Number(r.extra_multiplier) : null; }
         function previewLogDirection(dir) {
+            if (!dbFlagOn('extraWheel')) return;
             const sel = document.getElementById('dir-draw-select'); const num = sel ? parseInt(sel.value, 10) : NaN;
             const msg = document.getElementById('dir-msg');
             if (!Number.isFinite(num)) { msg.innerText = 'No draw to log yet.'; return; }
@@ -2593,8 +2599,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         async function switchGameProfile(gameKey) {
             activeGameKey = gameKey;
             setTimeout(() => { try { previewBdCheck(false); } catch (e) {} }, 0);
-            { const fpp = document.getElementById('four-picks-panel'); if (fpp) fpp.hidden = gameKey !== 'quickdraw'; }
-            ['extra-wheel-panel'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = gameKey !== 'quickdraw' || !el.dataset.ready; });
+            { const fpp = document.getElementById('four-picks-panel'); if (fpp) fpp.hidden = gameKey !== 'quickdraw' || !dbFlagOn('autoPicks'); }
+            ['extra-wheel-panel'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = gameKey !== 'quickdraw' || !el.dataset.ready || !dbFlagOn('extraWheel'); });
             const cfg = GAME_CONFIGS[gameKey];
             ['quickdraw', 'powerball', 'megamillions'].forEach(k => {
                 const btn = document.getElementById(`game-btn-${k}`);
@@ -3682,7 +3688,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             sum.innerText = `· ${g('spot-tier').value}-spot · last ${g('lookback-draws').value} · $${g('base-wager').value}/gm · Extra ${g('extra-multiplier').value === '2' ? 'on' : 'off'} · ${g('game-block').value} game${g('game-block').value === '1' ? '' : 's'}`;
         }
         async function previewRunButton(key, isRerun) {
-            if (activeGameKey !== 'quickdraw') return;
+            if (activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             previewSelectedButton = key; previewHighlight(key);
             const st = document.getElementById('four-picks-status');
             if (['hits', 'best', 'one', 'jackpot'].includes(key)) {
@@ -3709,7 +3715,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 why: document.getElementById('card-why').innerHTML };
         }
         function previewLoadPickRow(r) {
-            if (!r || !r.spread) return;
+            if (!r || !r.spread || !dbFlagOn('autoPicks')) return;
             previewSelectedButton = r.key; previewHighlight(r.key);
             PREVIEW_ALL_FIELDS.forEach(id => previewSetSelect(id, r.settings[id]));
             updateCostDisplay(); updateOptimizedRoiBadge();
@@ -3739,9 +3745,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 </div>`;
             }).join('');
         }
-        function previewAllInspect(i, n) { const r = previewAllRows[i]; if (!r) return; previewLoadPickRow(r); previewHeatOpen(n); }
+        function previewAllInspect(i, n) { const r = previewAllRows[i]; if (!r || !dbFlagOn('autoPicks')) return; previewLoadPickRow(r); previewHeatOpen(n); }
         async function previewUseAllPick(i) {
-            const r = previewAllRows[i]; if (!r || activeGameKey !== 'quickdraw') return;
+            const r = previewAllRows[i]; if (!r || activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             if (!r.spread || r.spread.slot - PREVIEW_CLOSE_MARGIN_MS <= Date.now()) {
                 await previewRunButton(r.key, false);
                 document.getElementById('four-picks-status').innerText = `${PREVIEW_BTN_NAMES[r.key]}: that time closed, so this pick was refreshed for an available draw.`;
@@ -3749,7 +3755,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             const pc = document.getElementById('play-card'); if (pc) pc.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         async function previewRunAllPicks() {
-            if (previewAllBusy || activeGameKey !== 'quickdraw') return;
+            if (previewAllBusy || activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             if (activeTier === 'free') { document.getElementById('four-picks-status').innerText = 'All seven picks require Pro, including Balanced Pick and Repeat Pick.'; return; }
             previewAllBusy = true;
             const btn = document.getElementById('four-picks-regen'), status = document.getElementById('four-picks-status');
