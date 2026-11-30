@@ -347,7 +347,7 @@
   }
   function renderLog() {
     const g = G(), list = $('dg-log-list'), mine = tickets().filter(t => t.game === state.game).sort((a, b) => b.at - a.at);
-    if (!mine.length) { list.innerHTML = '<div class="text-slate-400">No number sets logged for this game yet. Tap 📥 Log Number Set on a pick.</div>'; return; }
+    if (!mine.length) { list.innerHTML = `<div class="text-slate-400">No number sets logged for this game yet. ${AUTO ? 'Tap 📥 Log Number Set on a pick.' : 'Tap 📥 Log Number Set to save your numbers.'}</div>`; return; }
     list.innerHTML = mine.slice(0, 20).map(t => {
       const done = t.draws.filter(d => t.results[d.date + '|' + d.session]).length, won = Object.values(t.results).reduce((s, x) => s + (x.cash || 0), 0);
       const nums = t.digits ? t.digits.join('') + ' · ' + ((E.digitPlay(g.key, t.playType, t.digits, t.wager) || {}).label || t.playType) : t.nums.map(pad).join(' ') + (t.bonus != null ? ' + ' + pad(t.bonus) : '');
@@ -374,7 +374,7 @@
   function heatColor(v, exp) { const r = exp ? v / exp : 0; return r >= 1.6 ? 'bg-red-600 text-white' : r >= 1.25 ? 'bg-orange-500 text-black' : r >= 0.9 ? 'bg-yellow-400 text-black' : r >= 0.6 ? 'bg-blue-800 text-blue-100' : 'bg-[#111c38] text-blue-300'; }
   function renderStats() {
     const g = G(), R = rowsForStats(), lb = $('dg-lookback');
-    const opts = [['auto', 'Pick\'s window'], ['20', '20'], ['50', '50'], ['100', '100'], ['300', '300'], ['all', `All (${R.length})`]];
+    const opts = [['auto', AUTO ? 'Pick\'s window' : 'Lookback window'], ['20', '20'], ['50', '50'], ['100', '100'], ['300', '300'], ['all', `All (${R.length})`]];
     lb.innerHTML = opts.map(([v, t]) => `<option value="${v}"${v === state.lookback ? ' selected' : ''}>${t}</option>`).join('');
     const N = lookbackN(), heat = $('dg-heat'), hb = $('dg-heat-bonus'), hc = $('dg-hotcold'), bt = $('dg-backtest');
     if (!R.length) { heat.innerHTML = '<div class="text-[10px] text-slate-400">No official history loaded.</div>'; hb.innerHTML = ''; hc.innerHTML = ''; bt.innerHTML = ''; return; }
@@ -481,7 +481,7 @@
       const lab = gr && gr.label ? (/jackpot/i.test(gr.label) ? 'top prize tier (amount set by the lottery)' : gr.label) : null;
       const prizeTxt = gr && gr.cash > 0 ? `Prize: ${money(gr.cash)}` : lab ? `Prize: ${lab}` : 'No prize this draw.';
       res.innerHTML = `<div class="dg-prize-amt ${gr && (gr.cash > 0 || lab) ? 'text-emerald-400' : 'text-slate-300'} font-black" style="font-size:${gr && (gr.cash > 0 || lab) ? 20 : 15}px;line-height:1.2">${esc(prizeTxt)}</div><b>${esc(my.name || 'Your number set')}</b> vs this result: ${esc(gr ? gr.text.replace(/jackpot/ig, 'top prize') : '')}. <span class="text-slate-400">Prize tiers from the official chart; each draw is independent.</span> <span class="text-amber-200 font-bold">${esc(NOT_OFFICIAL)}</span>`; }
-    else res.textContent = 'Official result. Make a pick to see your matches light up.';
+    else res.textContent = AUTO ? 'Official result. Make a pick to see your matches light up.' : 'Official result. Enter your numbers to see your matches light up.';
   }
   function replayLatest() { const R = rowsForStats(); if (!R.length) { $('dg-bd-result').textContent = 'Data unavailable: no official result loaded.'; return; } animate(R[0], { kind: 'result' }); }
   function revealPick() {
