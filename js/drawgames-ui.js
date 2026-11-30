@@ -9,6 +9,7 @@
   // Feature flags come from js/flags.js: all off on a public build; doublePlay + resultNotices on only for the private preview.
   const F = window.DB_FLAGS || {};
   const FLAGS = { doublePlay: !!F.doublePlay, resultNotices: !!F.resultNotices };
+  const AUTO = !!F.autoPicks; // Ralph 2026-11-30: auto picks (grid, backtest of the 4 auto picks) are private-preview only
   const CP = window.DB_COPY || {};
   const DISCLAIMER = CP.D1 || "Past results don't predict future draws. Every draw is independent.";
   const RG = CP.RG || '18+. Gambling problem? Call 1-877-8-HOPENY or text HOPENY (467369).';
@@ -85,16 +86,16 @@
         <div id="dg-bd-result" class="text-[11px] text-white leading-snug"></div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="dg-bd-replay" class="bg-cyan-700 hover:bg-cyan-600 text-white font-black py-2 rounded-lg text-[11px]">▶ Replay latest result</button>
-          <button type="button" id="dg-bd-reveal" class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2 rounded-lg text-[11px]">▶ Reveal my pick</button>
+          <button type="button" id="dg-bd-reveal" class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2 rounded-lg text-[11px]">${AUTO ? '▶ Reveal my pick' : '▶ Reveal my numbers'}</button>
         </div>
         <div id="dg-bd-note" class="text-[9px] text-slate-500"></div>
       </div>
 
       <div class="bg-[#0b132b] p-3 rounded-xl border border-[#1d4ed8] shadow-xl space-y-2">
-        <h3 class="text-[11px] uppercase tracking-wider text-cyan-300 font-black">Auto Picks</h3>
-        <div id="dg-auto-grid" class="grid grid-cols-2 gap-1.5"></div>
-        <div id="dg-same-note" class="text-[9px] text-amber-200">${esc(SAME_NOTE)}</div>
-        <div id="dg-auto-status" class="text-[9px] text-slate-300">Tap a button: it fills the settings and numbers below from the game's real history.</div>
+        <h3 data-flag="autoPicks" class="text-[11px] uppercase tracking-wider text-cyan-300 font-black">Auto Picks</h3>
+        <div id="dg-auto-grid" data-flag="autoPicks" class="grid grid-cols-2 gap-1.5"></div>
+        <div id="dg-same-note" data-flag="autoPicks" class="text-[9px] text-amber-200">${esc(SAME_NOTE)}</div>
+        <div id="dg-auto-status" class="text-[9px] text-slate-300">${AUTO ? 'Tap a button: it fills the settings and numbers below from the game\'s real history.' : ''}</div>
         <div id="dg-ticket" class="bg-[#050814] p-3 rounded-xl border-2 border-yellow-400 space-y-2" hidden></div>
       </div>
 
@@ -215,6 +216,7 @@
   // ---------- auto picks ----------
   function renderAuto() {
     const g = G(), mean = E.modeMeaning(g, FLAGS), grid = $('dg-auto-grid');
+    if (!AUTO) { grid.innerHTML = ''; return; }
     const colors = { hits: 'bg-cyan-700', best: 'bg-emerald-700', one: 'bg-indigo-700', jackpot: 'bg-amber-600' };
     grid.innerHTML = ['hits', 'best', 'one', 'jackpot'].map(m => `<button type="button" data-dgmode="${m}" class="dg-auto-btn text-white font-black py-2 px-1.5 rounded-lg text-[11px] leading-tight min-h-[54px] border-2 border-transparent ${colors[m]}">${esc(E.MODE_NAMES[m])}<span class="block text-[8.5px] font-normal opacity-85 mt-0.5">${esc(mean[m])}</span><span data-dgsame="${m}" class="block text-[8.5px] font-bold text-yellow-200 mt-0.5" hidden></span></button>`).join('');
     grid.querySelectorAll('[data-dgmode]').forEach(b => b.onclick = () => runMode(b.dataset.dgmode));
@@ -241,6 +243,7 @@
     document.querySelectorAll('#dg-auto-grid [data-dgsame]').forEach(el => { const m = el.dataset.dgsame, t = all ? sameText(sameAs(all[m], m)) : ''; el.textContent = t ? '= ' + t : ''; el.hidden = !t; });
   }
   async function runMode(mode) {
+    if (!AUTO) return;
     const g = G(), st = $('dg-auto-status');
     st.textContent = 'Backtesting on real history…';
     const rows = await load(state.game); if (!rows) { st.textContent = 'Data unavailable: official history did not load.'; return; }
@@ -405,6 +408,7 @@
       hc.lastElementChild.innerHTML = `<div class="font-bold text-cyan-300">🧊 Longest since last drawn (draws since seen). A long gap does not make a number more likely.</div>${odPairs.join(' · ')}`;
     }
     // Backtest summary of all 4 buttons on the current data (honest: hindsight on real draws).
+    if (!AUTO) { bt.innerHTML = ''; return; }
     const mp = modePicks() || {}, modes = ['hits', 'best', 'one', 'jackpot'].map(m => [m, mp[m] || { error: 'No official history loaded.' }]);
     bt.innerHTML = `<div class="font-bold text-yellow-300 text-[10px]">🧪 Backtest of the 4 auto picks (newest ${E.BT} draws)</div>` + modes.map(([m, pk]) => pk.error ? `<div>${esc(E.MODE_NAMES[m])}: ${esc(pk.error)}</div>` :
       `<div>${esc(E.MODE_NAMES[m])}: window ${pk.lookback} · ${g.kind === 'digits' ? `$${pk.backtest.per$.toFixed(2)} in prize tiers per $1, a prize tier on ${(pk.backtest.winRate * 100).toFixed(1)}% of draws` : `avg ${pk.backtest.avgHits.toFixed(2)} matches vs ${pk.backtest.exp.toFixed(2)} chance, a prize tier on ${(pk.backtest.prizeRate * 100).toFixed(0)}% of draws`}${(() => { const t = sameText(sameAs(pk, m)); return t ? ` · ${esc(t)}` : ''; })()}</div>`).join('') + `<div class="text-[9px] text-slate-500">${esc(SAME_NOTE)} ${esc(DISCLAIMER)}</div>`;
@@ -481,7 +485,7 @@
   }
   function replayLatest() { const R = rowsForStats(); if (!R.length) { $('dg-bd-result').textContent = 'Data unavailable: no official result loaded.'; return; } animate(R[0], { kind: 'result' }); }
   function revealPick() {
-    const pk = state.pick, g = G(); if (!pk) { $('dg-bd-result').textContent = 'Make a pick first (Auto Picks or My Numbers).'; return; }
+    const pk = state.pick, g = G(); if (!pk) { $('dg-bd-result').textContent = AUTO ? 'Make a pick first (Auto Picks or My Numbers).' : 'Enter your numbers first (My Numbers).'; return; }
     const row = g.kind === 'digits' ? { nums: pk.digits, date: null, session: 'main' } : { nums: pk.nums.slice(), bonus: g.bonus && g.bonus.picked ? pk.bonus : null, date: null, session: 'main' };
     animate(row, { kind: 'pick', label: pk.name });
   }
@@ -515,7 +519,7 @@
     styleButtons(key);
     if (!panel) return; panel.hidden = false; if (!panel.dataset.built) { shell(); panel.dataset.built = '1'; }
     renderHead(); renderSettings(); renderAuto(); $('dg-ticket').hidden = true; $('dg-bd-stage').innerHTML = ''; $('dg-bd-result').textContent = ''; $('dg-bd-mini').textContent = ''; $('dg-inspect').hidden = true; $('dg-notice').hidden = true;
-    $('dg-auto-status').textContent = 'Tap a button: it fills the settings and numbers below from the game\'s real history.';
+    $('dg-auto-status').textContent = AUTO ? 'Tap a button: it fills the settings and numbers below from the game\'s real history.' : '';
     renderLog(); tick();
     const sync = $('sync-status'); if (sync) sync.innerText = 'Loading';
     const rows = await load(key);

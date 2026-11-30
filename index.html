@@ -268,7 +268,7 @@
                         <div class="flex-1 min-w-0 flex flex-col items-center text-center gap-1">
                         <div id="bd-wheel-label" class="text-xl font-black text-yellow-300 leading-tight">🎡 Extra…</div>
                         <div id="bd-wheel-prize" class="bd-tight-hide text-[11px] text-white leading-snug"></div>
-                        <div id="bd-dir-block" class="w-full max-w-[260px] space-y-1">
+                        <div id="bd-dir-block" data-flag="extraWheel" class="w-full max-w-[260px] space-y-1">
                             <div class="bd-tight-hide text-[9px] uppercase tracking-wider text-cyan-300 font-bold">Which way did the wheel spin?</div>
                             <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" id="bd-dir-L" onclick="previewBdLogDir('L')" class="bg-indigo-700 text-white font-black py-1.5 rounded-lg text-sm border-2 border-transparent">⟲ Left</button>
@@ -463,7 +463,7 @@
                     </div>
                 </div>
             </div>
-            <div>
+            <div data-flag="autoPicks">
                 <label for="kelly-bankroll" class="block text-xs text-yellow-300 mb-1">Budget planner (for fun): budget for auto pick amounts</label>
                 <select id="kelly-bankroll" class="w-full bg-[#050814] border border-yellow-500/60 rounded-lg p-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400">
                     <option value="50">$50</option><option value="100" selected>$100</option><option value="200">$200</option><option value="500">$500</option><option value="1000">$1,000</option>
@@ -471,8 +471,8 @@
                 <div class="text-[9px] text-slate-500 mt-1">For fun only. Auto picks set the play amount from ¼ of the planner share of this budget, $1–$10; Extra doubles the cost. When the paytable pays back less than it costs, the planner stays at the $1 minimum.</div>
             </div>
                 </div>
-                <button type="button" id="custom-pick-btn" onclick="previewSelectedButton = null; previewHighlight(null); generateTicket('Custom Pick (from Play Amount & Games)'); previewSettingsSummary();" class="w-full mt-2 bg-[#1d4ed8] hover:bg-[#2563eb] text-white font-bold py-2 rounded-lg text-xs">🛠️ Custom Pick (from Play Amount &amp; Games)</button>
-                <div class="text-[9px] text-slate-500 mt-1">Uses the spot, lookback, play amount, Extra and games set above; picks the most frequent numbers in that lookback for the next draw on sale.</div>
+                <button type="button" id="custom-pick-btn" data-flag="autoPicks" onclick="previewSelectedButton = null; previewHighlight(null); generateTicket('Custom Pick (from Play Amount & Games)'); previewSettingsSummary();" class="w-full mt-2 bg-[#1d4ed8] hover:bg-[#2563eb] text-white font-bold py-2 rounded-lg text-xs">🛠️ Custom Pick (from Play Amount &amp; Games)</button>
+                <div data-flag="autoPicks" class="text-[9px] text-slate-500 mt-1">Uses the spot, lookback, play amount, Extra and games set above; picks the most frequent numbers in that lookback for the next draw on sale.</div>
             </details>
 
             <!-- PREVIEW: restored "My Numbers" (5a924dd), Quick Draw, real draws only -->
@@ -1825,7 +1825,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             const k = top >= 1000 ? (top / 1000) + 'k' : String(top); return `${i}-Spot · top $${k}`; // per $1, official paytable
         }
         function applyOptimalPreset(mode) {
-            if (activeGameKey !== 'quickdraw') return;
+            if (activeGameKey !== 'quickdraw' || !dbFlagOn('autoPicks')) return;
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
             { set('spot-tier', '10'); set('lookback-draws', '100'); set('extra-multiplier', '2'); set('game-block', '5'); }
             const kel = previewKelly(10, true, previewHotHits(previewDayRows.length ? previewDayRows : previewQdRows(), 10, 100)); set('base-wager', String(kel.base));
@@ -2983,6 +2983,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 
         function generateTicket(customReason, customNumbers, opts) {
+            if (!dbFlagOn('autoPicks') && !(Array.isArray(customNumbers) && customNumbers.length)) return; // Ralph 2026-11-30: generated picks are private-preview only
             const cfg = GAME_CONFIGS[activeGameKey];
             let spotTier = parseInt(document.getElementById('spot-tier').value) || cfg.maxSpot;
             const lookback = parseInt(document.getElementById('lookback-draws').value) || 50;
@@ -3304,7 +3305,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
             if (msg) msg.innerText = e ? `Draw #${num} logged as ${e.dir === 'L' ? 'Left' : 'Right'} in your wheel direction log. Tap the other side to change it.` : `Log draw #${num} once; it's added to the Extra Wheel direction stats on this device.`;
         }
         function previewBdLogDir(dir) {
-            const num = previewBdWheelDraw; if (!num) return;
+            const num = previewBdWheelDraw; if (!num || !dbFlagOn('extraWheel')) return;
             const log = previewDirLoad(), prev = log[num];
             if (prev && prev.dir === dir) { previewBdDirUI(); return; } // already logged this way: no double entry
             log[num] = { dir, extra: previewBdWheelMult || previewExtraFor(num), at: Date.now() }; // one entry per draw (same log as the main wheel)

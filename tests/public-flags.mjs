@@ -19,7 +19,7 @@ ok("public build: DB_BUILD is public", f.build === "public", f.build);
 ok("public build: every flag off", Object.values(f.flags).every(v => v === false) && !f.ui.doublePlay && !f.ui.resultNotices, JSON.stringify(f.flags));
 await p.click("#game-btn-powerball");
 await p.waitForFunction(() => /official draws loaded|Data unavailable/.test(document.getElementById('dg-data')?.innerText || ''), null, { timeout: 30000 });
-await p.click('#dg-auto-grid [data-dgmode="jackpot"]'); await p.waitForFunction(() => !document.getElementById('dg-ticket').hidden);
-const t = await p.evaluate(() => ({ dp: !!document.getElementById('dg-s-dp'), txt: document.getElementById('dg-panel').innerText }));
-ok("public build: no Double Play control and Jackpot Pick does not add it", !t.dp && !/Double Play on|\+ Double Play/.test(t.txt));
+// Ralph 2026-11-30: the auto grid (incl. Jackpot Pick) is private-preview only, so the public build has no auto-pick buttons at all.
+const t = await p.evaluate(() => ({ dp: !!document.getElementById('dg-s-dp'), txt: document.getElementById('dg-panel').innerText, auto: document.querySelectorAll('#dg-auto-grid [data-dgmode]').length }));
+ok("public build: no Double Play control and no auto-pick buttons (Jackpot Pick gated)", !t.dp && t.auto === 0 && !/Double Play on|\+ Double Play/.test(t.txt), JSON.stringify({ dp: t.dp, auto: t.auto }));
 console.log(`${pass}/${pass + fail} passed`); await b.close(); process.exit(fail ? 1 : 0);
